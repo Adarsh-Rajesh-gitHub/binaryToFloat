@@ -68,21 +68,31 @@ char* doubleToString(double num, int precision) {
     int j = 0;
     int l = 0;
     bool apeared = false;
-    while(l < 30) {
-        fraction *= 10;
-        if(apeared || (int)fraction != 0) {
-            apeared = true;
-            j+=1;
+    if(fraction != 0) {
+        while(l < 30) {
+            fraction *= 10;
+            if(apeared || (int)fraction != 0) {
+                apeared = true;
+                j+=1;
+            }
+            int digit = (int)fraction;
+            fracStr[l] = digit + '0';
+            fraction -= digit;
+            if(j == precision) break;
+            l+=1;
         }
-        int digit = (int)fraction;
-        fracStr[l] = digit + '0';
-        fraction -= digit;
-        if(j == precision) break;
-        l+=1;
-    }
-    if(l == 30) l-=1;
-    fracStr[l+1] = '\0';
+        if(l == 30) l-=1;
+        fracStr[l+1] = '\0';
 
+        while(l >= 0 && fracStr[l] == '0') {
+            l-=1;
+        }
+        fracStr[l+1] = '\0';
+    }
+    else {
+        fracStr[0] = '0';
+        fracStr[1] = '\0';
+    }
     int totalLen = strlen(intPart) + strlen(fracStr)  + 2 + (negative ? 1 : 0);
     char* res = (char*)malloc(totalLen);
     

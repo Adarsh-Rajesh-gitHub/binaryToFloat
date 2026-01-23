@@ -5,6 +5,26 @@
 #include <math.h>
 #include "tF.h"
 #include <stdint.h>
+#include <float.h>
+
+// //rounding and sigfigs, done such that sigfig count starts after decimal point
+// //ex. 12.0000333 is 3 sigfigs
+// int round() {
+
+// }
+
+int scientific(double num, int precision) {
+    double val = fabs(num);
+    int exp = (int)floor(log10(val));
+    double sci = num/pow(10,exp);
+    sci = rint(sci * pow(10, precision-1))/pow(10, precision-1);
+    //watchout in the future you will fail a test case that makes scientific to 10 by lets say 9.9999999 -> carry over to 10
+    //printf("%f\n",sci);
+    printf("%se%s%s\n", doubleToString(sci, precision), exp < 0 ? "-" : "", intToString(abs(exp)));
+    //printf("exp: %d\n", exp);
+    //printf("sci: %f\n", sci);
+    
+}
 
 int main(int argc, char** argv) {
     //char line[256];
@@ -47,16 +67,17 @@ int main(int argc, char** argv) {
         uint32_t bits = (uint32_t)num;
         uint32_t sign = bits & 0x80000000;
         sign = (sign >> 31) & 1;
-        uint32_t exponent = bits & 0x7F800000;
-        exponent = (exponent >> 23) & 0xFF;
-        exponent-=127;
+        uint32_t rawExponent = bits & 0x7F800000;
+        rawExponent = (rawExponent >> 23) & 0xFF;
+        int exponent = (int) rawExponent - 127;
         uint32_t fraction = bits & 0x007FFFFF;  
         // printf("sign is %d\n", sign);
         // printf("exponent is %d\n", exponent);
         // printf("fraction is %d\n", fraction);
         double significand = 1.0 + (double) fraction/pow(2,23);
         // printf("significand is %f\n", significand);
-        float finalVal;
+        double finalVal;
+
         //check for denormal
         //printf("exponent: %d\n", exponent);
         //printf("significand: %f\n", significand);
@@ -81,8 +102,15 @@ int main(int argc, char** argv) {
         else{
             finalVal = pow(-1, sign) * significand * pow(2, exponent);
         }
+        //printf("finalValue(pre string conv): %.17e\n\n", finalVal);
+        //check for scientific
+        if(fabs(finalVal) < pow(10, -10) || fabs(finalVal) > pow(10, 10)) {
+            scientific(finalVal, 6);
+            return 0;
+        }
         char* ans = (char*)malloc(sizeof(char)*100);
         ans = doubleToString(finalVal, 6);
+        //printf("finalValue(pre string conv): %f\n", finalVal);
         printf("%s", ans);
     }
 
