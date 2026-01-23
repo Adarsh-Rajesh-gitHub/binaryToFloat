@@ -4,6 +4,8 @@
 #include <string.h>
 #include <math.h>
 #include "tF.h"
+#include <stdint.h>
+
 char* stringRev(char* str);
 char* intToString(int num);
 char* doubleToString(double num, int precision);
@@ -27,18 +29,20 @@ char* stringRev(char* str) {
 char* intToString(int num) {
     if(num == 0) {
         char* res = malloc(2);
-        res[0] = 0;
+        res[0] = '0';
         res[1] = '\0';
         return res;
     }
     
     int numChar = 0;
-    while(num >= pow(10, numChar)) {
+    int temp = num;
+    while(temp > 0) {
         numChar+=1;
+        temp/=10;
     }
     // printf("%d\n", numChar);
-    char* res = (char*)malloc(sizeof(char)*(numChar));
-    res[numChar-1] = '\0';
+    char* res = (char*)malloc(sizeof(char)*(numChar+1));
+    res[numChar] = '\0';
     int boundary = numChar;
     for(int i = 0; i < boundary; i++) {
         int digit = num % 10;
@@ -55,8 +59,8 @@ char* doubleToString(double num, int precision) {
         negative = true;
         num = -num;
     }
-    int n = (int) num;
-    double fraction = num - (double) n;
+    uint64_t n = (uint64_t) num;
+    double fraction = num - (double)n;
 
     char* intPart =  intToString(n);
     

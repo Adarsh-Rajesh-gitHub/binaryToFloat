@@ -44,12 +44,13 @@ int main(int argc, char** argv) {
 
     //if length is 32 then converting a 32-bit IEE 754 Number to decimal
     if(length == 32) {
-        int sign = num & 0x80000000;
+        uint32_t bits = (uint32_t)num;
+        uint32_t sign = bits & 0x80000000;
         sign = (sign >> 31) & 1;
-        int exponent = num & 0x7F800000;
+        uint32_t exponent = bits & 0x7F800000;
         exponent = (exponent >> 23) & 0xFF;
         exponent-=127;
-        int fraction = num & 0x007FFFFF;  
+        uint32_t fraction = bits & 0x007FFFFF;  
         // printf("sign is %d\n", sign);
         // printf("exponent is %d\n", exponent);
         // printf("fraction is %d\n", fraction);
@@ -57,8 +58,8 @@ int main(int argc, char** argv) {
         // printf("significand is %f\n", significand);
         float finalVal;
         //check for denormal
-        printf("exponent: %d\n", exponent);
-        printf("significand: %f\n", significand);
+        //printf("exponent: %d\n", exponent);
+        //printf("significand: %f\n", significand);
         if(exponent == -127 && fraction != 0) {
             finalVal = pow(-1, sign) * (significand-1) * pow(2,-126);
         }   
@@ -68,21 +69,18 @@ int main(int argc, char** argv) {
             return 0;
         }
         //check for +/- infinity
-        else if(exponent == pow(2,7) && fraction == 0) {
+        else if(exponent == 128 && fraction == 0) {
             printf("%sinf", sign == 0 ? "" : "-");
             return 0;
         }
         //check for Nan
-        else if(exponent == pow(2,7) && fraction != 0) {
+        else if(exponent == 128 && fraction != 0) {
             printf("NaN");
             return 0;
         }
         else{
             finalVal = pow(-1, sign) * significand * pow(2, exponent);
         }
-        int powerTen = 9;
-        int i = 0;
-        int j = 0;
         char* ans = (char*)malloc(sizeof(char)*100);
         ans = doubleToString(finalVal, 6);
         printf("%s", ans);
@@ -95,14 +93,12 @@ int main(int argc, char** argv) {
         exponent = (exponent >> 52) & 0x7FF;
         exponent-=1023;
         uint64_t fraction = num & 0x000FFFFFFFFFFFFF;
-        printf("sign is %ld\n", sign);
-        printf("exponent is %ld\n", exponent);
-        printf("fraction is %ld\n", fraction);
+        //printf("sign is %ld\n", sign);
+        // printf("exponent is %ld\n", exponent);
+        // printf("fraction is %ld\n", fraction);
         double significand = 1.0 + (double) fraction/pow(2,52);
-        printf("significand is %f\n", significand);
+        // printf("significand is %f\n", significand);
         double finalVal = pow(-1, sign) * significand * pow(2, exponent);
-        int i = 0;
-        int j = 0;
         char* ans = (char*)malloc(sizeof(char)*100);
         ans = doubleToString(finalVal, 12);
         printf("finalVal: %s", ans);
