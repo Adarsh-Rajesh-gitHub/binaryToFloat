@@ -6,7 +6,7 @@
 #include "tF.h"
 char* stringRev(char* str);
 char* intToString(int num);
-char* floatToString(float num, int precision);
+char* doubleToString(double num, int precision);
 
 // int main(void) {
 //     char* res = intToString(1000);
@@ -20,10 +20,18 @@ char* stringRev(char* str) {
     for(int i = length-1; i >= 0; i--) {
         res[i] = str[length-i-1];
     }
+    res[length] = '\0';
     return res;
 }
 
 char* intToString(int num) {
+    if(num == 0) {
+        char* res = malloc(2);
+        res[0] = 0;
+        res[1] = '\0';
+        return res;
+    }
+    
     int numChar = 0;
     while(num >= pow(10, numChar)) {
         numChar+=1;
@@ -41,29 +49,37 @@ char* intToString(int num) {
 }
 
 //
-char* floatToString(float num, int precision) {
+char* doubleToString(double num, int precision) {
     bool negative = false;
     if(num < 0) {
         negative = true;
         num = -num;
     }
     int n = (int) num;
-    float fraction = num - (float) n;
+    double fraction = num - (double) n;
 
     char* intPart =  intToString(n);
     
-    char fracStr[precision + 1];
-    fracStr[precision] = 0;
-
-    for (int i = 0; i < precision; i++) {
+    char fracStr[31];
+    int j = 0;
+    int l = 0;
+    bool apeared = false;
+    while(l < 30) {
         fraction *= 10;
+        if(apeared || (int)fraction != 0) {
+            apeared = true;
+            j+=1;
+        }
         int digit = (int)fraction;
-        fracStr[i] = digit + '0';
+        fracStr[l] = digit + '0';
         fraction -= digit;
+        if(j == precision) break;
+        l+=1;
     }
-    fracStr[precision] = '\0';
+    if(l == 30) l-=1;
+    fracStr[l+1] = '\0';
 
-    int totalLen = strlen(intPart) + precision + 2 + (negative ? 1 : 0);
+    int totalLen = strlen(intPart) + strlen(fracStr)  + 2 + (negative ? 1 : 0);
     char* res = (char*)malloc(totalLen);
     
     char* p = res;

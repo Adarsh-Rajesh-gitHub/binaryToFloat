@@ -20,20 +20,23 @@ int main(int argc, char** argv) {
         printf("not supported\n");
         return 1;
     }
-    line[strcspn(line, "\n")] = 0;
     int length = -1;
-    for(int i = 0; i < 256; i++) {
-        if(line[i] == 0) {
-            length = i;
-            break;
-        }
+    length = strlen(line);
+    // for(int i = 0; i < 256; i++) {
+    //     if(line[i] == 0) {
+    //         length = i;
+    //         break;
+    //     }
+    // }
+    if(length == -1) {
+        printf("bad input/n");
+        return 1;
     }
-    if(length == -1) printf("bad input/n");
-    long long num = 0;
+    uint64_t num = 0;
     int n = 0;
     for(int i = length-1; i >= 0; i--) {
         if((int)(line[i]-'0') == 1){
-            num += 1 << n;
+            num += 1ULL << n;
         }
         n+=1;
     }
@@ -50,14 +53,14 @@ int main(int argc, char** argv) {
         // printf("sign is %d\n", sign);
         // printf("exponent is %d\n", exponent);
         // printf("fraction is %d\n", fraction);
-        float significand = 1.0 + (float) fraction/pow(2,23);
+        double significand = 1.0 + (double) fraction/pow(2,23);
         // printf("significand is %f\n", significand);
         float finalVal = pow(-1, sign) * significand * pow(2, exponent);
         int powerTen = 9;
         int i = 0;
         int j = 0;
         char* ans = (char*)malloc(sizeof(char)*100);
-        ans = floatToString(finalVal, 6);
+        ans = doubleToString(finalVal, 6);
         printf("%s", ans);
     }
 
@@ -74,11 +77,10 @@ int main(int argc, char** argv) {
         double significand = 1.0 + (double) fraction/pow(2,52);
         printf("significand is %f\n", significand);
         double finalVal = pow(-1, sign) * significand * pow(2, exponent);
-        int powerTen = 9;
         int i = 0;
         int j = 0;
         char* ans = (char*)malloc(sizeof(char)*100);
-        ans = floatToString(finalVal, 12);
+        ans = doubleToString(finalVal, 12);
         printf("finalVal: %s", ans);
     }
 
