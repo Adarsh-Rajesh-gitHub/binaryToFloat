@@ -20,7 +20,7 @@ int scientific(double num, int precision) {
     sci = rint(sci * pow(10, precision-1))/pow(10, precision-1);
     //watchout in the future you will fail a test case that makes scientific to 10 by lets say 9.9999999 -> carry over to 10
     //printf("%f\n",sci);
-    printf("%se%s%s\n", doubleToString(sci, precision), exp < 0 ? "-" : "", intToString(abs(exp)));
+    printf("%se%s%s\n", doubleToString(sci, precision-1), exp < 0 ? "-" : "", intToString(abs(exp)));
     //printf("exp: %d\n", exp);
     //printf("sci: %f\n", sci);
     
@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
         double finalVal = pow(-1, sign) * significand * pow(2, exponent);
         char* ans = (char*)malloc(sizeof(char)*100);
         ans = doubleToString(finalVal, 12);
-        printf("finalVal: %s", ans);
+        printf("%s", ans);
     }
 
 
