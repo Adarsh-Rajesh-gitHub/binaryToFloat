@@ -7,9 +7,17 @@
 #include <stdint.h>
 
 int main(int argc, char** argv) {
-    char line[256];
-    if(!fgets(line, sizeof line, stdin)) {
-        printf("nothing given");
+    //char line[256];
+    // if(!fgets(line, sizeof line, stdin)) {
+    //     printf("nothing given");
+    //     return 1;
+    // }
+    char* line = NULL;
+    if(argc == 2){
+        line = argv[1];
+    }
+    else {
+        printf("not supported\n");
         return 1;
     }
     line[strcspn(line, "\n")] = 0;
