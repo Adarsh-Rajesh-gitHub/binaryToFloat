@@ -12,19 +12,108 @@
 // int round() {
 
 // }
+// char* scienceToString(double num, int precision) {
+//     bool negative = false;
+//     if(num < 0) {
+//         negative = true;
+//         num = -num;
+//     }
+//     uint64_t n = (uint64_t) num;
+//     double fraction = num - (double)n;
 
-int scientific(double num, int precision) {
-    double val = fabs(num);
-    int exp = (int)floor(log10(val));
-    double sci = num/pow(10,exp);
-    sci = rint(sci * pow(10, precision-1))/pow(10, precision-1);
-    //watchout in the future you will fail a test case that makes scientific to 10 by lets say 9.9999999 -> carry over to 10
-    //printf("%f\n",sci);
-    printf("%se%s%s\n", doubleToString(sci, precision-1), exp < 0 ? "-" : "", intToString(abs(exp)));
-    //printf("exp: %d\n", exp);
-    //printf("sci: %f\n", sci);
+//     char* intPart =  intToString(n);
     
+//     char fracStr[31];
+//     int l = 0;
+//     if(fraction != 0) {
+//         while (l < precision) {
+//             fraction *= 10.0;
+//             int digit = (int)fraction;
+//             fracStr[l] = (digit % 10) + '0';
+//             fraction -= digit;
+//             l++;
+//         }
+//     }
+//     else {
+//         fracStr[0] = '0';
+//     }
+//     fracStr[l+1] = '\0';
+
+//     int totalLen = strlen(intPart) + strlen(fracStr)  + 2 + (negative ? 1 : 0);
+//     char* res = (char*)malloc(totalLen);
+    
+//     char* p = res;
+//     if (negative) *p++ = '-';
+    
+//     strcpy(p, intPart);
+//     p += strlen(intPart);
+    
+//     *p++ = '.';
+//     strcpy(p, fracStr);
+    
+//     free(intPart); 
+//     return res;
+// }
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+
+static void print_uint_padded(uint64_t x, int width) {
+    char buf[32];
+    int i = 0;
+    do { buf[i++] = (char)('0' + (x % 10)); x /= 10; } while (x);
+    while (i < width) buf[i++] = '0';
+    while (i--) putchar(buf[i]);
 }
+
+
+
+// prints like 1.40130e-45 for sigfigs=6
+void print_scientific(double num, int sigfigs) {
+    if (num < 0) { putchar('-'); num = -num; }
+
+    long double v = (long double)num;         
+    int exp10 = (int)floorl(log10l(v));        
+    long double m = v / powl(10.0L, exp10);    
+
+    int p = sigfigs - 1;                       
+    uint64_t scale = 1;
+    for (int i = 0; i < p; i++) scale *= 10;
+
+    uint64_t r = (uint64_t)nearbyintl(m * (long double)scale);
+
+    if (r >= 10 * scale) { r /= 10; exp10++; }
+
+    uint64_t ip = r / scale;        
+    uint64_t fp = r % scale;
+
+    putchar((char)('0' + (int)ip));
+    putchar('.');
+    print_uint_padded(fp, p);      
+
+    putchar('e');
+    if (exp10 < 0) { putchar('-'); exp10 = -exp10; }
+    // print exp10 without leading zeros
+    char eb[16]; int k = 0;
+    do { eb[k++] = (char)('0' + (exp10 % 10)); exp10 /= 10; } while (exp10);
+    while (k--) putchar(eb[k]);
+}
+
+
+// void scientific(double num, int precision) {
+//     double val = 
+//     fabs(num);
+//     int exp = (int)floor(log10(val));
+//     double sci = num/pow(10,exp);
+//     sci = rint(sci * pow(10, precision-1))/pow(10, precision-1);
+//     //watchout in the future you will fail a test case that makes scientific to 10 by lets say 9.9999999 -> carry over to 10
+//     //printf("%f\n",sci);
+//     //printf("%se%s%s\n", scienceToString(sci, precision-1), exp < 0 ? "-" : "", intToString(abs(exp)));
+//     //printf("exp: %d\n", exp);
+//     //printf("sci: %f\n", sci);
+    
+//     }
+
 
 int main(int argc, char** argv) {
     //char line[256];
@@ -105,7 +194,7 @@ int main(int argc, char** argv) {
         //printf("finalValue(pre string conv): %.17e\n\n", finalVal);
         //check for scientific
         if(fabs(finalVal) < pow(10, -10) || fabs(finalVal) > pow(10, 10)) {
-            scientific(finalVal, 6);
+            print_scientific(finalVal, 6);
             return 0;
         }
         char* ans = (char*)malloc(sizeof(char)*100);
@@ -115,23 +204,64 @@ int main(int argc, char** argv) {
     }
 
     if(length == 64) {
-        uint64_t sign = num & 0x8000000000000000;
+        uint64_t bits = (uint64_t)num;
+        uint64_t sign = bits & 0x8000000000000000;
         sign = (sign >> 63) & 1;
-        uint64_t exponent = num & 0x7FF0000000000000;
-        exponent = (exponent >> 52) & 0x7FF;
-        exponent-=1023;
-        uint64_t fraction = num & 0x000FFFFFFFFFFFFF;
-        //printf("sign is %ld\n", sign);
-        // printf("exponent is %ld\n", exponent);
-        // printf("fraction is %ld\n", fraction);
+        uint64_t rawExponent = bits & 0x7FF0000000000000;
+        rawExponent = (rawExponent >> 52) & 0x7FF;
+        int exponent = (int) rawExponent - 1023;
+        uint64_t fraction = bits & 0x000FFFFFFFFFFFFF;  
+        // printf("sign is %d\n", sign);
+        // printf("exponent is %d\n", exponent);
+        // printf("fraction is %d\n", fraction);
         double significand = 1.0 + (double) fraction/pow(2,52);
         // printf("significand is %f\n", significand);
-        double finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        double finalVal;
+
+        //check for denormal
+        //printf("exponent: %d\n", exponent);
+        //printf("significand: %f\n", significand);
+        if (exponent == -1023 && fraction != 0) {
+            // subnormal: value = (-1)^s * fraction * 2^-1074
+            finalVal = ldexp((double)fraction, -1074);
+            if (sign) finalVal = -finalVal;
+
+            if (fabs(finalVal) < 1e-10 || fabs(finalVal) > 1e10) {
+                print_scientific(finalVal, 12);   // keep trailing zeros here if required
+            } else {
+                printf("%s", doubleToString(finalVal, 12));
+            }
+            return 0;
+        }
+        //check for +/-0
+        else if(exponent == -1023 && fraction == 0) {
+            printf("%s0", sign == 0 ? "+" : "-");
+            return 0;
+        }
+        //check for +/- infinity
+        else if(exponent == 1024 && fraction == 0) {
+            printf("%sinf", sign == 0 ? "" : "-");
+            return 0;
+        }
+        //check for Nan
+        else if(exponent == 1024 && fraction != 0) {
+            printf("NaN");
+            return 0;
+        }
+        else{
+            finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        }
+        //printf("finalValue(pre string conv): %.17e\n\n", finalVal);
+        //check for scientific
+        if(fabs(finalVal) < pow(10, -10) || fabs(finalVal) > pow(10, 10)) {
+            //scientific(finalVal, 12);
+            return 0;
+        }
         char* ans = (char*)malloc(sizeof(char)*100);
         ans = doubleToString(finalVal, 12);
+        //printf("finalValue(pre string conv): %f\n", finalVal);
         printf("%s", ans);
     }
-
 
     //if length is 64 then converting a 32-bit IEE 754 Number to decimal
     //printf("%s\n", line);
