@@ -3,16 +3,16 @@
 #include <stdbool.h>
 #include <string.h>
 #include <math.h>
-
+#include "tF.h"
 char* stringRev(char* str);
 char* intToString(int num);
-char* floatToString(float num);
+char* floatToString(float num, int precision);
 
-int main(void) {
-    char* res = intToString(1000);
-    printf("%s\n", res);
-    return 0;
-}
+// int main(void) {
+//     char* res = intToString(1000);
+//     printf("%s\n", res);
+//     return 0;
+// }
 
 char* stringRev(char* str) {
     int length = strlen(str);
@@ -28,7 +28,7 @@ char* intToString(int num) {
     while(num >= pow(10, numChar)) {
         numChar+=1;
     }
-    printf("%d\n", numChar);
+    // printf("%d\n", numChar);
     char* res = (char*)malloc(sizeof(char)*(numChar));
     res[numChar-1] = '\0';
     int boundary = numChar;
@@ -41,7 +41,7 @@ char* intToString(int num) {
 }
 
 //
-char* floatToString(float num) {
+char* floatToString(float num, int precision) {
     bool negative = false;
     if(num < 0) {
         negative = true;
@@ -50,9 +50,8 @@ char* floatToString(float num) {
     int n = (int) num;
     float fraction = num - (float) n;
 
-    char* intPart =  intToString(num);
+    char* intPart =  intToString(n);
     
-    int precision = 6;
     char fracStr[precision + 1];
     fracStr[precision] = 0;
 

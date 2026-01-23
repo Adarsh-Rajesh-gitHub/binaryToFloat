@@ -1,0 +1,83 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include <math.h>
+#include "tF.h"
+#include <stdint.h>
+
+int main(int argc, char** argv) {
+    char line[256];
+    if(!fgets(line, sizeof line, stdin)) {
+        printf("nothing given");
+        return 1;
+    }
+    line[strcspn(line, "\n")] = 0;
+    int length = -1;
+    for(int i = 0; i < 256; i++) {
+        if(line[i] == 0) {
+            length = i;
+            break;
+        }
+    }
+    if(length == -1) printf("bad input/n");
+    long long num = 0;
+    int n = 0;
+    for(int i = length-1; i >= 0; i--) {
+        if((int)(line[i]-'0') == 1){
+            num += 1 << n;
+        }
+        n+=1;
+    }
+    // printf("%lld\n", num);
+
+    //if length is 32 then converting a 32-bit IEE 754 Number to decimal
+    if(length == 32) {
+        int sign = num & 0x80000000;
+        sign = (sign >> 31) & 1;
+        int exponent = num & 0x7F800000;
+        exponent = (exponent >> 23) & 0xFF;
+        exponent-=127;
+        int fraction = num & 0x007FFFFF;
+        // printf("sign is %d\n", sign);
+        // printf("exponent is %d\n", exponent);
+        // printf("fraction is %d\n", fraction);
+        float significand = 1.0 + (float) fraction/pow(2,23);
+        // printf("significand is %f\n", significand);
+        float finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        int powerTen = 9;
+        int i = 0;
+        int j = 0;
+        char* ans = (char*)malloc(sizeof(char)*100);
+        ans = floatToString(finalVal, 6);
+        printf("%s", ans);
+    }
+
+    if(length == 64) {
+        uint64_t sign = num & 0x8000000000000000;
+        sign = (sign >> 63) & 1;
+        uint64_t exponent = num & 0x7FF0000000000000;
+        exponent = (exponent >> 52) & 0x7FF;
+        exponent-=1023;
+        uint64_t fraction = num & 0x000FFFFFFFFFFFFF;
+        printf("sign is %ld\n", sign);
+        printf("exponent is %ld\n", exponent);
+        printf("fraction is %ld\n", fraction);
+        double significand = 1.0 + (double) fraction/pow(2,52);
+        printf("significand is %f\n", significand);
+        double finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        int powerTen = 9;
+        int i = 0;
+        int j = 0;
+        char* ans = (char*)malloc(sizeof(char)*100);
+        ans = floatToString(finalVal, 12);
+        printf("finalVal: %s", ans);
+    }
+
+
+    //if length is 64 then converting a 32-bit IEE 754 Number to decimal
+    //printf("%s\n", line);
+    // printf("the length is %d\n", length);
+    return 0;
+}
+
