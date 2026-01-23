@@ -49,13 +49,37 @@ int main(int argc, char** argv) {
         int exponent = num & 0x7F800000;
         exponent = (exponent >> 23) & 0xFF;
         exponent-=127;
-        int fraction = num & 0x007FFFFF;
+        int fraction = num & 0x007FFFFF;  
         // printf("sign is %d\n", sign);
         // printf("exponent is %d\n", exponent);
         // printf("fraction is %d\n", fraction);
         double significand = 1.0 + (double) fraction/pow(2,23);
         // printf("significand is %f\n", significand);
-        float finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        float finalVal;
+        //check for denormal
+        printf("exponent: %d\n", exponent);
+        printf("significand: %f\n", significand);
+        if(exponent == -127 && fraction != 0) {
+            finalVal = pow(-1, sign) * (significand-1) * pow(2,-126);
+        }   
+        //check for +/-0
+        else if(exponent == -127 && fraction == 0) {
+            printf("%s0", sign == 0 ? "+" : "-");
+            return 0;
+        }
+        //check for +/- infinity
+        else if(exponent == pow(2,7) && fraction == 0) {
+            printf("%sinf", sign == 0 ? "" : "-");
+            return 0;
+        }
+        //check for Nan
+        else if(exponent == pow(2,7) && fraction != 0) {
+            printf("NaN");
+            return 0;
+        }
+        else{
+            finalVal = pow(-1, sign) * significand * pow(2, exponent);
+        }
         int powerTen = 9;
         int i = 0;
         int j = 0;
