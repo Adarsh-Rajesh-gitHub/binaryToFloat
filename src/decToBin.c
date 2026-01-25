@@ -3,13 +3,14 @@
 #include <string.h>
 #include <stdio.h>
 
+
  uint64_t pow10_u64(int k) {
     uint64_t p = 1;
     for (int i = 0; i < k; i++) p *= 10ULL;
     return p;
 }
 
- int bitlen_u128(unsigned __int128 x) {
+ int bitlengtb_u128(unsigned __int128 x) {
     int n = 0;
     while (x) { x >>= 1; n++; }
     return n; 
@@ -21,44 +22,51 @@
     }
 }
 
- void parse_decimal(const char *s, bool *neg, uint64_t *N, uint64_t *D) {
+//  void decparse(const char *s, bool *neg, uint64_t *N, uint64_t *D) {
+//     *neg = false;
+//     if (*s == '-') { *neg = true; s++; }
+//     else if (*s == '+') { s++; }
+
+//     uint64_t integerPart = 0;
+//     while (*s && *s != '.') {
+//         integerPart = integerPart * 10 + (uint64_t)(*s - '0');
+//         s++;
+//     }
+
+// //     uint64_t fp = 0;
+// //     int k = 0;
+// //     if (*s == '.') {
+// //         s++;
+// //         while (*s) {
+// //             fp = fp * 10 + (uint64_t)(*s - '0');
+// //             k++;
+// //             s++;
+// //         }
+// //     }
+
+//     uint64_t denom = pow10_u64(k);
+//     uint64_t numer = integerPart * denom + fp;
+
+//     *N = numer;
+//     *D = denom;
+// }
+
+//converts it first into workable number
+static void parse_decimal_u128(const char *s, bool *neg,unsigned __int128 *N, unsigned __int128 *D) {
+    //walk along memory from pointers till some sign
     *neg = false;
-    if (*s == '-') { *neg = true; s++; }
-    else if (*s == '+') { s++; }
-
-    uint64_t ip = 0;
-    while (*s && *s != '.') {
-        ip = ip * 10 + (uint64_t)(*s - '0');
-        s++;
+    if (*s=='-') {
+         *neg=true; 
+         s++; 
     }
-
-    uint64_t fp = 0;
-    int k = 0;
-    if (*s == '.') {
-        s++;
-        while (*s) {
-            fp = fp * 10 + (uint64_t)(*s - '0');
-            k++;
-            s++;
-        }
-    }
-
-    uint64_t denom = pow10_u64(k);
-    uint64_t numer = ip * denom + fp;
-
-    *N = numer;
-    *D = denom;
-}
-static void parse_decimal_u128(const char *s, bool *neg,
-                               unsigned __int128 *N, unsigned __int128 *D) {
-    *neg = false;
-    if (*s=='-') { *neg=true; s++; }
     else if (*s=='+') s++;
 
-    unsigned __int128 ip=0, fp=0, denom=1;
+    unsigned __int128 integerPart = 0;
+    unsigned __int128 fp = 0;
+    unsigned __int128 denom = 1;
 
     while (*s && *s!='.' && *s!='e' && *s!='E') {
-        ip = ip*10 + (unsigned)(*s - '0');
+        integerPart = integerPart*10 + (unsigned)(*s - '0');
         s++;
     }
 
@@ -70,7 +78,7 @@ static void parse_decimal_u128(const char *s, bool *neg,
             s++;
         }
     }
-
+    //account for scientific notation
     int exp10 = 0;
     if (*s=='e' || *s=='E') {
         s++;
@@ -84,7 +92,7 @@ static void parse_decimal_u128(const char *s, bool *neg,
         exp10 *= esign;
     }
 
-    unsigned __int128 numer = ip*denom + fp;
+    unsigned __int128 numer = integerPart*denom + fp;
 
     if (exp10 > 0) {
         while (exp10--) numer *= 10;
@@ -95,7 +103,9 @@ static void parse_decimal_u128(const char *s, bool *neg,
     *N = numer;
     *D = denom;
 }
- void dec_to_ieee_bits(const char *s, bool is_double, uint64_t *out_bits) {
+
+//cll this from the Conv.c
+ void decimal_Ieee(const char *s, bool is_double, uint64_t *out_bits) {
     bool neg;
     unsigned __int128 N, D;
     parse_decimal_u128(s, &neg, &N, &D);
@@ -111,15 +121,14 @@ static void parse_decimal_u128(const char *s, bool *neg,
     int bias= is_double ? 1023 : 127;
     uint64_t exp_all_ones = (1ULL<<eb) - 1ULL;
 
-    int blN = bitlen_u128(N);
-    int blD = bitlen_u128(D);
-    int e = (blN - 1) - (blD - 1);
+    int bitLenNum = bitlen_u128(N);
+    int bitLenDen = bitlen_u128(D);
+    int e = (bitLenNum - 1) - (bitLenDen - 1);
 
-    while (1) {
+    while (true) {
         unsigned __int128 left = (e >= 0) ? (D << e) : D;
         unsigned __int128 right = (e >= 0) ? (D << (e+1)) : D;
         if (e < 0) {
-
             unsigned __int128 Np = N << (-e);
             if (Np < D) e--;
             else if (Np >= (D<<1)) e++;
@@ -138,7 +147,6 @@ static void parse_decimal_u128(const char *s, bool *neg,
 
 
     unsigned __int128 rem = numer2 - denom2;
-
     unsigned __int128 frac = 0;
     for (int i = 0; i < p; i++) {
         rem <<= 1;
@@ -148,14 +156,13 @@ static void parse_decimal_u128(const char *s, bool *neg,
     rem <<= 1;
     int guard = 0;
     if (rem >= denom2) { rem -= denom2; guard = 1; }
-
     rem <<= 1;
     int roundb = 0;
     if (rem >= denom2) { rem -= denom2; roundb = 1; }
 
-    int sticky = (rem != 0);
+    int stickBit = (rem != 0);
 
-    if (guard && (roundb || sticky || (frac & 1))) {
+    if (guard && (roundb || stickBit || (frac & 1))) {
         frac += 1;
         if (frac == ((unsigned __int128)1 << p)) {
             frac = 0;
@@ -164,7 +171,6 @@ static void parse_decimal_u128(const char *s, bool *neg,
     }
 
     int E = e + bias;
-
     if (is_double) {
         uint64_t bits = 0;
         bits |= (neg ? (1ULL<<63) : 0ULL);
@@ -179,3 +185,4 @@ static void parse_decimal_u128(const char *s, bool *neg,
         *out_bits = bits;
     }
 }
+

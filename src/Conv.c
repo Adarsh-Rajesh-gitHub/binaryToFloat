@@ -6,10 +6,39 @@
 #include "tF.h"
 #include <stdint.h>
 #include <float.h>
+#include <errno.h> 
 
 // //rounding and sigfigs, done such that sigfig count starts after decimal point
 // //ex. 12.0000333 is 3 sigfigs
 // int round() {
+static void parse_decimal_u128(const char *s, bool *neg, unsigned __int128 *N, unsigned __int128 *D) {
+    *neg = false;
+    if (*s=='-') {
+         *neg=true; 
+         s++; 
+    }
+    else if (*s=='+') s++;
+
+    unsigned __int128 integerPart = 0;
+    unsigned __int128 fractionalPart = 0;
+    unsigned __int128 denom = 1;
+
+    while (*s && *s!='.') {
+        integerPart = integerPart*10 + *s - '0';
+        s++;
+    }
+    if (*s=='.') {
+        s++;
+        while (*s) {
+            fractionalPart = fractionalPart*10 + *s - '0';
+            denom *= 10;
+            s++;
+        }
+    }
+    unsigned __int128 numer = integerPart*denom + fractionalPart;
+    *N = numer;
+    *D = denom;
+}
 
 static void addPadding(uint64_t x, int width) {
     char buf[32];
@@ -217,21 +246,126 @@ int main(int argc, char** argv) {
         }
     }
     else if(argc == 3) {
+
         if (strcmp(argv[1], "-s") == 0) {
-            uint64_t bits;
-            dec_to_ieee_bits(argv[2], false, &bits);
-            print_bits_u64((uint32_t)bits, 32);
+            char* s = argv[2];
+            bool neg = false;
+            __int128 numer = 0;
+            __int128 denom = 0;
+            int p = 23;
+            //printf("numer: %lld\n", (long long)numer);  
+            //printf("denom: %lld\n", (long long)denom);
+
+            parse_decimal_u128(s, &neg, &numer,  &denom);
+            int exp = 0;
+
+            while (numer >= (denom<<1)) {
+                 denom <<= 1; 
+                 exp++; 
+            }
+            while (numer < denom) { 
+                numer <<= 1; 
+                exp--; 
+            }
+            __int128 rem = numer - denom;   
+            uint32_t mant = 0;
+
+            for (int i = 0; i < 23; i++) {
+                if (rem >= denom) rem %= denom; 
+                rem *= 2;
+                mant *= 2;
+
+                if (rem >= denom) {
+                    mant += 1;
+                    rem -= denom;
+                }
+            }
+            rem <<= 1;
+            int guard = 0;
+            if (rem >= denom) {
+                rem -= denom;
+                guard = 1;
+            }
+            int sticky = (rem != 0);
+            if (guard && (sticky || (mant & 1))) {
+                mant += 1u;
+                if (mant == (1u << p)) {
+                    mant = 0;
+                    exp += 1;
+                }
+            }
+            
+            uint32_t sign = neg ? 1 : 0;
+            uint32_t E = (uint32_t)(exp + 127);
+
+            uint32_t out = (sign << 31) | (E << 23) | mant;
+
+            for (int i = 31; i >= 0; i--) putchar(((out >> i) & 1u) ? '1' : '0');
             putchar('\n');
+            //printf("neg=%d exp=%d E=%u mant=%u rem=%lld\n", neg, exp, E, mant, (long long)rem);
         }
         else if (strcmp(argv[1], "-d") == 0) {
-            uint64_t bits;
-            dec_to_ieee_bits(argv[2], true, &bits);
-            print_bits_u64(bits, 64);
+
+            char* s = argv[2];
+            bool neg = false;
+            __int128 numer = 0;
+            __int128 denom = 0;
+            int p = 52;
+
+            parse_decimal_u128(s, &neg, &numer,  &denom);
+            int exp = 0;
+            //printf("numer: %lld\n", (long long)numer);  
+            //printf("denom: %lld\n", (long long)denom);
+            while (numer >= (denom<<1)) {
+                 denom <<= 1; 
+                 exp++; 
+            }
+            while (numer < denom) { 
+                numer <<= 1; 
+                exp--; 
+            }
+            __int128 rem = numer - denom;   
+            uint64_t mant = 0;
+
+            for (int i = 0; i <52; i++) {
+                if (rem >= denom) rem %= denom; 
+                rem *= 2;
+                mant *= 2;
+
+                if (rem >= denom) {
+                    mant += 1;
+                    rem -= denom;
+                }
+            }
+            rem <<= 1;
+            int guard = 0;
+            if (rem >= denom) {
+                rem -= denom;
+                guard = 1;
+            }
+            int sticky = (rem != 0);
+            if (guard && (sticky || (mant & 1))) {
+                mant += 1u;
+                if (mant == (1u << p)) {
+                    mant = 0;
+                    exp += 1;
+                }
+            }
+            
+            uint64_t sign = neg ? 1 : 0;
+            uint64_t E = (uint64_t)(exp + 1023);
+
+            uint64_t out = (sign << 63) | (E << 52) | mant;
+
+            for (int i = 63; i >= 0; i--) putchar(((out >> i) & 1u) ? '1' : '0');
             putchar('\n');
+            //printf("neg: %d exp: %d E: %u mantissa: %u rem=: lld\n", neg, exp, E, mant, (long long)rem);
         }
     }
     else {
         printf("not supported\n");
+        //never finished
+        printf("error: %d\n", errno);
         return 1;
     }
 
